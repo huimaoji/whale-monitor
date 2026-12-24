@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1220">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="鲸鱼监控">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<title>Hyperliquid 鲸鱼监控</title>
+<style>
+:root{color-scheme:dark;--bg:#08111f;--panel:#111e2e;--panel2:#172638;--line:#26384b;--muted:#91a4b8;--text:#edf4fb;--green:#25c58a;--red:#ff6575;--blue:#55a9ff;--amber:#f4bd54}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(180deg,#10243a 0,#08111f 260px);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+header{padding:18px 16px 14px;position:sticky;top:0;background:rgba(8,17,31,.94);backdrop-filter:blur(16px);z-index:5;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px}.logo{width:42px;height:42px;border-radius:14px;background:linear-gradient(135deg,#1c8a9f,#2853a8);display:grid;place-items:center;font-size:23px}.brand h1{font-size:18px;margin:0}.sub{font-size:11px;color:var(--muted);margin-top:4px}
+.statusline{display:flex;justify-content:space-between;align-items:center;margin-top:14px;font-size:12px;color:var(--muted)}.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--amber);margin-right:6px}.dot.ok{background:var(--green)}.dot.bad{background:var(--red)}
+main{padding:14px 13px 34px;max-width:760px;margin:auto}.toolbar{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:14px}
+button{border:0;border-radius:12px;padding:13px 12px;font-size:14px;font-weight:650;color:white;background:#176e91;cursor:pointer}button.secondary{background:#21354b}button.danger{background:#713744}button:disabled{opacity:.5}
+.summary{display:grid;grid-template-columns:repeat(2,1fr);gap:9px;margin-bottom:14px}.stat{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:13px}.stat .k{font-size:11px;color:var(--muted)}.stat .v{font-size:20px;font-weight:750;margin-top:6px}
+.wallet{background:var(--panel);border:1px solid var(--line);border-radius:16px;margin:11px 0;overflow:hidden}.wallet-head{padding:14px 14px 11px;display:flex;justify-content:space-between;gap:10px;align-items:center;border-bottom:1px solid var(--line)}.wallet-name{font-weight:750;font-size:15px}.addr{font-size:10px;color:var(--muted);margin-top:5px;word-break:break-all}.wallet-state{font-size:11px;color:var(--muted);white-space:nowrap}.content{padding:12px 14px}
+.position{background:var(--panel2);border-radius:12px;padding:12px;margin-bottom:9px}.pos-top{display:flex;justify-content:space-between;align-items:center;gap:8px}.coin{font-weight:750}.side{font-size:11px;padding:4px 8px;border-radius:7px}.long{background:#123d35;color:#5ce0b0}.short{background:#482832;color:#ff8794}.pnl{font-weight:750;font-size:15px}.positive{color:var(--green)}.negative{color:var(--red)}
+.metrics{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:11px}.metric .label{font-size:10px;color:var(--muted)}.metric .value{font-size:12px;margin-top:4px;overflow-wrap:anywhere}.risk{margin-top:11px;padding:8px 9px;border-radius:8px;background:#263448;font-size:11px}.risk.warn{background:#4b3420;color:#ffd18a}.risk.critical{background:#512733;color:#ff9aa6}
+.tpsl{font-size:11px;color:var(--muted);margin-top:9px;line-height:1.6}.section-title{font-size:12px;font-weight:750;color:#a9bed2;margin:14px 0 8px}.trade{font-size:11px;color:#b7c7d7;padding:7px 0;border-top:1px solid #2a3b4d;line-height:1.5}.empty{padding:18px 8px;text-align:center;color:var(--muted);font-size:12px}.foot{text-align:center;color:#71869b;font-size:10px;line-height:1.6;margin:20px 8px}
+.modal{position:fixed;inset:0;background:#0009;display:none;align-items:flex-end;z-index:10}.modal.show{display:flex}.sheet{background:#132235;border:1px solid var(--line);border-radius:20px 20px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom));width:100%}.sheet h2{font-size:17px;margin:0 0 14px}.sheet input{width:100%;padding:13px;border-radius:10px;border:1px solid var(--line);background:#091522;color:white;margin:7px 0 13px;font-size:14px}.sheet .actions{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.toast{position:fixed;bottom:calc(20px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#263c52;color:white;padding:11px 16px;border-radius:10px;font-size:12px;z-index:20;display:none;max-width:90%;text-align:center}
+@media(min-width:600px){.summary{grid-template-columns:repeat(4,1fr)}.toolbar{grid-template-columns:1fr 1fr 1fr}}
+</style>
+</head>
+<body>
+<header>
+ <div class="brand"><div class="logo">🐋</div><div><h1>Hyperliquid 鲸鱼监控</h1><div class="sub">公开链上账户 · 只读监控 · 无需私钥</div></div></div>
+ <div class="statusline"><span><i class="dot" id="dot"></i><span id="status">准备就绪</span></span><span id="updated">尚未更新</span></div>
+</header>
+<main>
+ <div class="toolbar">
+  <button id="refreshBtn">↻ 立即刷新</button>
+  <button id="addBtn" class="secondary">＋ 添加大户</button>
+  <button id="manageBtn" class="secondary">管理监控地址</button>
+  <button id="installBtn" class="secondary" hidden>添加到主屏幕</button>
+ </div>
+ <section class="summary">
+  <div class="stat"><div class="k">监控钱包</div><div class="v" id="walletCount">6</div></div>
+  <div class="stat"><div class="k">持仓账户</div><div class="v" id="activeCount">—</div></div>
+  <div class="stat"><div class="k">多头仓位数</div><div class="v positive" id="longCount">—</div></div>
+  <div class="stat"><div class="k">空头仓位数</div><div class="v negative" id="shortCount">—</div></div>
+ </section>
+ <div id="wallets"></div>
+ <div class="foot">数据来自 Hyperliquid 公共 Info API。页面每60秒在前台刷新；iOS 可能暂停后台网页。仓位与爆仓信息仅供参考，不构成交易建议。</div>
+</main>
+<div class="modal" id="modal"><div class="sheet">
+ <h2 id="modalTitle">添加监控地址</h2>
+ <label class="sub">钱包地址（0x 开头）</label><input id="addressInput" autocomplete="off" autocapitalize="none" placeholder="0x...">
+ <label class="sub">显示名称</label><input id="nameInput" placeholder="例如：BTC大户">
+ <div class="actions"><button class="secondary" id="cancelModal">取消</button><button id="saveWallet">保存</button></div>
+</div></div>
+<div class="toast" id="toast"></div>
+<script>
+const API='https://api.hyperliquid.xyz/info';
+const DEFAULTS={
+'0x082e843a431aef031264dc232693dd710aedca88':'HYPE头号',
+'0x218a65e21eddeece7a9df38c6bbdd89f692b7da2':'BTC空头',
+'0x5d2822d7cf7f3aeefa3b92826645b5838b75caca':'BTC抄底',
+'0xeeade075ad49c18774e0aee2443633389226ec4d':'ETH新户',
+'0xf17ee7727b73d356efcca6156f96e0be27de1332':'BTC反手',
+'0x020ca66c30bec2c4fe3861a94e4db4a498a35872':'麻吉'
+};
+const ACTIONS={'Open Long':'买入开多','Open Short':'卖出开空','Close Long':'卖出平多','Close Short':'买入平空','Long > Short':'反手做空','Short > Long':'反手做多'};
+let whales=loadWhales(), data={}, busy=false, deferredInstall=null, timer=null;
+function loadWhales(){try{const x=JSON.parse(localStorage.getItem('whales')||'null');if(x&&typeof x==='object')return x}catch(e){}return {...DEFAULTS}}
+function saveWhales(){localStorage.setItem('whales',JSON.stringify(whales));}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function fmtMoney(n){n=Number(n)||0;let a=Math.abs(n),s=n<0?'-':'';if(a>=1e8)return s+'$'+(a/1e8).toFixed(2)+'亿';if(a>=1e4)return s+'$'+(a/1e4).toFixed(0)+'万';return s+'$'+a.toLocaleString('en-US',{maximumFractionDigits:0})}
+function fmtPrice(n){if(n===null||n===undefined||n==='')return '—';return Number(n).toLocaleString('en-US',{maximumSignificantDigits:7})}
+function setStatus(s,type=''){document.getElementById('status').textContent=s;document.getElementById('dot').className='dot '+type}
+function toast(s){const el=document.getElementById('toast');el.textContent=s;el.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>el.style.display='none',2600)}
+async function post(payload){const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});if(!r.ok)throw new Error('API HTTP '+r.status);return await r.json()}
+async function ask(type,user){return post({type,user})}
+async function fetchWallet(address){
+ const [state,orders,fills]=await Promise.all([ask('clearinghouseState',address),ask('frontendOpenOrders',address),ask('userFills',address)]);
+ const positions=[];
+ for(const item of (state.assetPositions||[])){
+  const p=item.position||{},size=Number(p.szi||0),value=Number(p.positionValue||0);if(!size)continue;
+  const mark=Math.abs(size)?value/Math.abs(size):0,liq=p.liquidationPx?Number(p.liquidationPx):null,tpsl=[];
+  for(const o of orders||[]){if(o.coin===p.coin&&(o.reduceOnly||o.isPositionTpsl)&&o.isTrigger){tpsl.push((String(o.orderType||'').includes('Take Profit')?'止盈':'止损')+' '+fmtPrice(o.triggerPx))}}
+  positions.push({coin:p.coin||'?',long:size>0,value,mark,entry:Number(p.entryPx||0),pnl:Number(p.unrealizedPnl||0),liq,gap:liq!==null&&mark?Math.abs(mark-liq)/Math.abs(mark):null,tpsl:tpsl.join('  ')});
+ }
+ positions.sort((a,b)=>Math.abs(b.value)-Math.abs(a.value));
+ const recent={};
+ for(const f of [...(fills||[])].sort((a,b)=>(b.time||0)-(a.time||0))){
+  if(!ACTIONS[f.dir])continue;const oid=String(f.oid);
+  if(!recent[oid]){if(Object.keys(recent).length>=3)continue;recent[oid]={time:f.time,coin:f.coin,dir:ACTIONS[f.dir],usd:0,pnl:0}}
+  recent[oid].usd+=Number(f.px||0)*Number(f.sz||0);recent[oid].pnl+=Number(f.closedPnl||0);
+ }
+ return {positions,actions:Object.values(recent).sort((a,b)=>b.time-a.time)};
+}
+function render(){
+ const root=document.getElementById('wallets');let longs=0,shorts=0,active=0;
+ document.getElementById('walletCount').textContent=Object.keys(whales).length;
+ const entries=Object.entries(whales).sort((a,b)=>nearest(a[0])-nearest(b[0]));
+ root.innerHTML=entries.map(([addr,name])=>{
+  const d=data[addr];if(d&&!d.error&&d.positions.length){active++;d.positions.forEach(p=>p.long?longs++:shorts++)}
+  let body='';
+  if(!d)body='<div class="empty">等待读取数据…</div>';
+  else if(d.error)body='<div class="empty">读取失败：'+esc(d.error)+'<br>可稍后重试，检查网络或 API 状态。</div>';
+  else if(!d.positions.length)body='<div class="empty">当前空仓</div>';
+  else body=d.positions.slice(0,4).map(p=>{
+   const risk=p.gap===null?'爆仓价暂无数据':`离爆仓 ${ (p.gap*100).toFixed(1) }% · 爆仓价 ${fmtPrice(p.liq)}`;
+   const riskClass=p.gap!==null&&p.gap<.05?'critical':p.gap!==null&&p.gap<.15?'warn':'';
+   return `<div class="position"><div class="pos-top"><span><span class="coin">${esc(p.coin)}</span> <span class="side ${p.long?'long':'short'}">${p.long?'做多':'做空'}</span></span><span class="pnl ${p.pnl>=0?'positive':'negative'}">${p.pnl>=0?'浮盈 ':'浮亏 '}${fmtMoney(p.pnl)}</span></div>
+   <div class="metrics"><div class="metric"><div class="label">仓位价值</div><div class="value">${fmtMoney(p.value)}</div></div><div class="metric"><div class="label">开仓价格</div><div class="value">${fmtPrice(p.entry)}</div></div><div class="metric"><div class="label">标记价格</div><div class="value">${fmtPrice(p.mark)}</div></div><div class="metric"><div class="label">方向</div><div class="value">${p.long?'Long / 多头':'Short / 空头'}</div></div></div>
+   <div class="risk ${riskClass}">${risk}</div><div class="tpsl">止盈止损：${esc(p.tpsl||'未查到止盈止损单')}</div></div>`;
+  }).join('')+(d.positions.length>4?`<div class="tpsl">另有 ${d.positions.length-4} 个较小持仓</div>`:'');
+  const trades=d&&!d.error&&d.actions.length?'<div class="section-title">最近3笔合约订单</div>'+d.actions.map(a=>`<div class="trade">${new Date(a.time).toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})} · ${esc(a.dir)} ${esc(a.coin)} · ${fmtMoney(a.usd)}${a.pnl?` · 已实现 ${fmtMoney(a.pnl)}`:''}</div>`).join(''):'';
+  return `<article class="wallet"><div class="wallet-head"><div><div class="wallet-name">${esc(name)}</div><div class="addr">${esc(addr)}</div></div><div class="wallet-state">${!d?'待读取':d.error?'读取失败':d.positions.length+' 个持仓'}</div></div><div class="content">${body}${trades}</div></article>`;
+ }).join('')||'<div class="empty">还没有监控地址，点击“添加大户”开始。</div>';
+ document.getElementById('activeCount').textContent=active;
+ document.getElementById('longCount').textContent=longs;
+ document.getElementById('shortCount').textContent=shorts;
+}
+function nearest(addr){const ps=data[addr]?.positions||[],g=ps.map(p=>p.gap).filter(x=>x!==null);return g.length?Math.min(...g):Infinity}
+async function refresh(){
+ if(busy){toast('正在刷新，请稍候');return}
+ const addresses=Object.keys(whales);if(!addresses.length){setStatus('请先添加地址');return}
+ busy=true;document.getElementById('refreshBtn').disabled=true;setStatus('读取中…');
+ let errors=0;
+ for(const addr of addresses){
+  try{data[addr]=await fetchWallet(addr)}catch(e){data[addr]={error:e.message,positions:[],actions:[]};errors++}
+  render();
+  await new Promise(r=>setTimeout(r,650));
+ }
+ busy=false;document.getElementById('refreshBtn').disabled=false;
+ const now=new Date();document.getElementById('updated').textContent='更新于 '+now.toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+ setStatus(errors?`完成 · ${errors} 个地址读取失败`:'数据已更新',errors?'bad':'ok');
+}
+function openModal(){document.getElementById('addressInput').value='';document.getElementById('nameInput').value='';document.getElementById('modal').classList.add('show')}
+function closeModal(){document.getElementById('modal').classList.remove('show')}
+function addWallet(){
+ const addr=document.getElementById('addressInput').value.trim().toLowerCase(),name=document.getElementById('nameInput').value.trim();
+ if(!/^0x[0-9a-f]{40}$/.test(addr)){toast('地址格式不正确：需要 0x 加 40 位十六进制字符');return}
+ if(whales[addr]){toast('该地址已经在监控列表中');return}
+ whales[addr]=name||addr.slice(0,8);saveWhales();closeModal();render();refresh();
+}
+function manageWallets(){
+ const keys=Object.keys(whales);if(!keys.length){toast('没有可管理的地址');return}
+ const promptText=keys.map((a,i)=>`${i+1}. ${whales[a]} · ${a.slice(0,8)}…${a.slice(-4)}`).join('\n');
+ const choice=prompt('输入要删除的钱包编号：\n'+promptText);
+ if(choice===null||choice.trim()==='')return;
+ const n=Number(choice);if(!Number.isInteger(n)||n<1||n>keys.length){toast('编号无效');return}
+ const addr=keys[n-1];if(confirm(`确定删除「${whales[addr]}」？`)){delete whales[addr];delete data[addr];saveWhales();render();toast('已删除监控地址')}
+}
+document.getElementById('refreshBtn').addEventListener('click',refresh);
+document.getElementById('addBtn').addEventListener('click',openModal);
+document.getElementById('manageBtn').addEventListener('click',manageWallets);
+document.getElementById('cancelModal').addEventListener('click',closeModal);
+document.getElementById('saveWallet').addEventListener('click',addWallet);
+document.getElementById('modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
+window.addEventListener('online',()=>{setStatus('网络已恢复','ok');refresh()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;document.getElementById('installBtn').hidden=false});
+document.getElementById('installBtn').addEventListener('click',async()=>{if(!deferredInstall){toast('请使用 Safari 的分享菜单 → 添加到主屏幕');return}deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null});
+render();refresh();timer=setInterval(()=>{if(!document.hidden)refresh()},60000);
+</script>
+</body></html>

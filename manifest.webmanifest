@@ -1,0 +1,10 @@
+{
+  "name": "Hyperliquid 鲸鱼监控",
+  "short_name": "鲸鱼监控",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#08111f",
+  "theme_color": "#0b1220",
+  "description": "Hyperliquid 公开地址持仓与风险监控"
+}
